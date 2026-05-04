@@ -169,8 +169,25 @@ namespace ResourceDictionary
     [HarmonyPatch(typeof(GenDefDatabase), "GetDefSilentFail")]
     public static class GenDefDatabase_GetDefSilentFail
     {
-        public static void Postfix(ref Def __result)
+        public static void Postfix(string targetDefName, ref Def __result)
         {
+            if (ResourceDictionaryMod.duringDefInjection)
+            {
+                Def def = null;
+                if (__result is ThingDef)
+                {
+                    def = Utils.terrainDefsByShortHash.GetValueOrDefault((ushort)(GenText.StableStringHash(targetDefName) % 65535), null);
+                }
+                else if (__result is TerrainDef)
+                {
+                    def = Utils.terrainDefsByShortHash.GetValueOrDefault((ushort)(GenText.StableStringHash(targetDefName) % 65535), null);
+                }
+                if (def != null)
+                {
+                    __result = def;
+                }
+            }
+
             __result = Utils.GetMainDef(__result);
         }
     }
@@ -205,6 +222,11 @@ namespace ResourceDictionary
     {
         public static void Postfix(Type defType, string defName, ref string __result)
         {
+            if (ResourceDictionaryMod.duringDefInjection)
+            {
+                return;
+            }
+
             if (typeof(ThingDef).IsAssignableFrom(defType))
             {
                 __result = Utils.GetMainThingDefName(defName);
@@ -318,4 +340,56 @@ namespace ResourceDictionary
             return name;
         }
     }
+
+    [HarmonyPatch(typeof(LoadedLanguage))]
+	public static class LoadedLanguage_Patch
+	{
+		[HarmonyPrefix]
+		[HarmonyPatch("InjectIntoData_BeforeImpliedDefs")]
+		[HarmonyPriority(int.MaxValue)]
+		public static void InjectIntoData_BeforeImpliedDefs_Prefix()
+		{
+			ResourceDictionaryMod.duringDefInjection = true;
+		}
+
+		[HarmonyPostfix]
+		[HarmonyPatch("InjectIntoData_BeforeImpliedDefs")]
+		[HarmonyPriority(int.MinValue)]
+		public static void InjectIntoData_BeforeImpliedDefs_Postfix()
+		{
+			ResourceDictionaryMod.duringDefInjection = false;
+		}
+
+		[HarmonyPrefix]
+		[HarmonyPatch("InjectIntoData_AfterImpliedDefs")]
+		[HarmonyPriority(int.MaxValue)]
+		public static void InjectIntoData_AfterImpliedDefs_Prefix()
+		{
+			ResourceDictionaryMod.duringDefInjection = true;
+		}
+
+		[HarmonyPostfix]
+		[HarmonyPatch("InjectIntoData_AfterImpliedDefs")]
+		[HarmonyPriority(int.MinValue)]
+		public static void InjectIntoData_AfterImpliedDefs_Postfix()
+		{
+			ResourceDictionaryMod.duringDefInjection = false;
+		}
+
+		[HarmonyPrefix]
+		[HarmonyPatch("LoadData")]
+		[HarmonyPriority(int.MaxValue)]
+		public static void LoadData_Prefix()
+		{
+			ResourceDictionaryMod.duringDefInjection = true;
+		}
+
+		[HarmonyPostfix]
+		[HarmonyPatch("LoadData")]
+		[HarmonyPriority(int.MinValue)]
+		public static void LoadData_Postfix()
+		{
+			ResourceDictionaryMod.duringDefInjection = false;
+		}
+	}
 }

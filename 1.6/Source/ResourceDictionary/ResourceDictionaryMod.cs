@@ -15,6 +15,7 @@ namespace ResourceDictionary
     class ResourceDictionaryMod : Mod
     {
         public static ResourceDictionarySettings settings;
+		public static bool duringDefInjection;
         public ResourceDictionaryMod(ModContentPack pack) : base(pack)
         {
             settings = GetSettings<ResourceDictionarySettings>();
